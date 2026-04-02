@@ -59,3 +59,20 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+bootRun {
+    if (file('.env').exists()) {
+        file('.env').readLines().each { line ->
+            def trimmed = line.trim()
+            if (trimmed && !trimmed.startsWith('#')) {
+                def index = trimmed.indexOf('=')
+                if (index > 0) {
+                    def key = trimmed.substring(0, index).trim()
+                    def value = trimmed.substring(index + 1).trim()
+                    environment key, value
+                }
+            }
+        }
+    }
+}
+
