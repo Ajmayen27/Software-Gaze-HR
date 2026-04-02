@@ -2,7 +2,6 @@ package com.ajmayen.softwaregazehr.security;
 
 
 import com.ajmayen.softwaregazehr.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -42,10 +41,16 @@ public class SecurityConfig {
     }
     private static final String[] PUBLIC_ENDPOINTS = {
             "/auth/**",
+            // Swagger UI pages
             "/swagger-ui/**",
             "/swagger-ui.html",
+            "/swagger-ui/index.html",
+            // SpringDoc API docs
             "/api-docs/**",
+            "/api-docs/swagger-config",
             "/v3/api-docs/**",
+            // Static assets (JS/CSS for Swagger UI)
+            "/webjars/**",
             "/actuator/health"
     };
 

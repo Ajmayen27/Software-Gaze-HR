@@ -15,7 +15,7 @@ java {
 }
 
 ext {
-    jjwtVersion = '0.11.5'
+    jjwtVersion = '0.12.6'
     mapstructVersion = '1.5.5.Final'
 }
 configurations {
@@ -53,7 +53,7 @@ dependencies {
     annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
 
     // OpenAPI / Swagger
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6'
 }
 
 tasks.named('test') {

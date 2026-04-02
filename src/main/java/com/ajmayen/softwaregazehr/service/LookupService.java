@@ -16,7 +16,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class LookUpService {
+public class LookupService {
 
     private final DepartmentRepository departmentRepository;
     private final DesignationRepository designationRepository;

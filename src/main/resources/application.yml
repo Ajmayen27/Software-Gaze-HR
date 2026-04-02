@@ -22,6 +22,8 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
 
   servlet:
     multipart:
@@ -37,13 +39,17 @@ jwt:
 springdoc:
   api-docs:
     path: /api-docs
+    enabled: true
   swagger-ui:
+    enabled: true
     path: /swagger-ui.html
     operationsSorter: method
+    try-it-out-enabled: true
+  packagesToScan: com.ajmayen.softwaregazehr.controller
+
 
 
 logging:
   level:
-    org.springframework.security: TRACE
-    org.springframework.web: DEBUG
-    com.example.auth: DEBUG
+    com.softwaregazehr: DEBUG
+    org.springframework.security: INFO
