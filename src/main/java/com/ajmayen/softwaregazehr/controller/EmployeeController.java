@@ -148,7 +148,7 @@ public class EmployeeController {
     @PostMapping(value = "/{id}/documents/{documentType}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload employee document",
-            description = "documentType: profile_image | driving_license | aadhar_ssn | pan_card | voter_id")
+            description = "documentType: profile_image | driving_license | pan_card | voter_id")
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ApiResponse<String>> uploadDocument(
             @PathVariable Long id,

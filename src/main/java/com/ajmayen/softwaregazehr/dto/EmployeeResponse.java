@@ -57,10 +57,8 @@ public class EmployeeResponse {
     // Documents
     private String drivingLicenseNumber;
     private String panNumber;
-    private String aadharSsnNumber;
     private String voterIdNumber;
     private String drivingLicenseDocUrl;
-    private String aadharSsnDocUrl;
     private String panCardDocUrl;
     private String voterIdDocUrl;
 

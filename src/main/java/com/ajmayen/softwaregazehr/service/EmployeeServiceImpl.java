@@ -94,10 +94,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 // Documents
                 .drivingLicenseNumber(req.getDrivingLicenseNumber())
                 .panNumber(req.getPanNumber())
-                .aadharSsnNumber(req.getAadharSsnNumber())
                 .voterIdNumber(req.getVoterIdNumber())
                 .drivingLicenseDocUrl(req.getDrivingLicenseDocUrl())
-                .aadharSsnDocUrl(req.getAadharSsnDocUrl())
                 .panCardDocUrl(req.getPanCardDocUrl())
                 .voterIdDocUrl(req.getVoterIdDocUrl())
                 .build();
@@ -219,10 +217,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         // Documents
         employee.setDrivingLicenseNumber(req.getDrivingLicenseNumber());
         employee.setPanNumber(req.getPanNumber());
-        employee.setAadharSsnNumber(req.getAadharSsnNumber());
         employee.setVoterIdNumber(req.getVoterIdNumber());
         employee.setDrivingLicenseDocUrl(req.getDrivingLicenseDocUrl());
-        employee.setAadharSsnDocUrl(req.getAadharSsnDocUrl());
         employee.setPanCardDocUrl(req.getPanCardDocUrl());
         employee.setVoterIdDocUrl(req.getVoterIdDocUrl());
 
@@ -281,7 +277,6 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         switch (documentType.toLowerCase()) {
             case "driving_license" -> employee.setDrivingLicenseDocUrl(fileUrl);
-            case "aadhar_ssn"      -> employee.setAadharSsnDocUrl(fileUrl);
             case "pan_card"        -> employee.setPanCardDocUrl(fileUrl);
             case "voter_id"        -> employee.setVoterIdDocUrl(fileUrl);
             case "profile_image"   -> employee.setProfileImageUrl(fileUrl);

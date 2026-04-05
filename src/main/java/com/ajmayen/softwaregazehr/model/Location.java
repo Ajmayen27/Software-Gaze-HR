@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "locations")
 @Getter
@@ -21,6 +23,7 @@ public class Location extends BaseEntity{
     private String city;
     private String country;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "location", fetch = FetchType.LAZY)
     private List<Employee> employees;
 }

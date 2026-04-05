@@ -120,17 +120,11 @@ public class Employee extends BaseEntity{
     @Column(name = "pan_number")
     private String panNumber;
 
-    @Column(name = "aadhar_ssn_number")
-    private String aadharSsnNumber;
-
     @Column(name = "voter_id_number")
     private String voterIdNumber;
 
     @Column(name = "driving_license_doc_url")
     private String drivingLicenseDocUrl;
-
-    @Column(name = "aadhar_ssn_doc_url")
-    private String aadharSsnDocUrl;
 
     @Column(name = "pan_card_doc_url")
     private String panCardDocUrl;

@@ -73,12 +73,10 @@ public class EmployeeRequest {
     // Documents
     private String drivingLicenseNumber;
     private String panNumber;
-    private String aadharSsnNumber;
     private String voterIdNumber;
 
     // Document URLs (uploaded separately via file upload endpoint)
     private String drivingLicenseDocUrl;
-    private String aadharSsnDocUrl;
     private String panCardDocUrl;
     private String voterIdDocUrl;
 

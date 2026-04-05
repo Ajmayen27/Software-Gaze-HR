@@ -88,10 +88,8 @@ public class EmployeeMapper {
                 // Documents
                 .drivingLicenseNumber(e.getDrivingLicenseNumber())
                 .panNumber(e.getPanNumber())
-                .aadharSsnNumber(e.getAadharSsnNumber())
                 .voterIdNumber(e.getVoterIdNumber())
                 .drivingLicenseDocUrl(e.getDrivingLicenseDocUrl())
-                .aadharSsnDocUrl(e.getAadharSsnDocUrl())
                 .panCardDocUrl(e.getPanCardDocUrl())
                 .voterIdDocUrl(e.getVoterIdDocUrl())
                 // Bank accounts

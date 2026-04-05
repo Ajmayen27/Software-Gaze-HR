@@ -6,6 +6,8 @@ import lombok.*;
 import java.time.LocalTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "shifts")
 @Getter
@@ -23,6 +25,7 @@ public class Shift extends BaseEntity {
 
     private String description;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "shift", fetch = FetchType.LAZY)
     private List<Employee> employees;
 

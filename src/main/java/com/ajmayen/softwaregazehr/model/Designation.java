@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "designations")
 @Getter
@@ -19,10 +21,11 @@ public class Designation extends BaseEntity{
 
     private String description;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "department_id")
     private Department department;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "designation", fetch = FetchType.LAZY)
     private List<Employee> employees;
 }
