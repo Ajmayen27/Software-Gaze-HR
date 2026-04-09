@@ -11,10 +11,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSpecificationExecutor<User> {
+public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSpecificationExecutor<Employee> {
 
     Optional<Employee> findByEmployeeId(String employeeId);
     Optional<Employee> findByWorkingEmail(String workingEmail);
@@ -29,5 +30,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
     Integer findMaxEmployeeIdSequence();
 
     Page<Employee> findByStatus(EmployeeStatus status, Pageable pageable);
+
+    default List<Employee> findAllBySpec(EmployeeSpecification spec) {
+        return findAll(spec);
+    }
+
+
 
 }

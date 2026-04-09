@@ -13,6 +13,7 @@ import com.ajmayen.softwaregazehr.repository.*;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -155,11 +156,12 @@ public class EmployeeServiceImpl implements EmployeeService {
             EmployeeStatus status, Long locationId, Long departmentId,
             Long designationId, Long shiftId, String search, Pageable pageable) {
 
-        Specification<Employee> spec = EmployeeSpecification.withFilters(
+
+        EmployeeSpecification spec = (EmployeeSpecification) EmployeeSpecification.withFilters(
                 status, locationId, departmentId, designationId, shiftId, search);
 
         // findAll(Specification) from JpaSpecificationExecutor - no ambiguity
-        List<Employee> allMatched = employeeRepository.findAll((Sort) spec);
+        List<Employee> allMatched = employeeRepository.findAllBySpec(spec);
 
         long total = allMatched.size();
 
