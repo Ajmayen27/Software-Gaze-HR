@@ -58,9 +58,8 @@ public class EmployeeResponse {
     private String drivingLicenseNumber;
     private String panNumber;
     private String voterIdNumber;
-    private String drivingLicenseDocUrl;
-    private String panCardDocUrl;
-    private String voterIdDocUrl;
+
+    private List<com.ajmayen.softwaregazehr.dto.DocumentMetaResponse> documents;
 
     // Bank accounts
     private List<BankAccountResponse> bankAccounts;

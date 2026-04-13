@@ -1,9 +1,12 @@
 package com.ajmayen.softwaregazehr.service;
 
+import com.ajmayen.softwaregazehr.dto.DocumentMetaResponse;
 import com.ajmayen.softwaregazehr.dto.EmployeeListResponse;
 import com.ajmayen.softwaregazehr.dto.EmployeeResponse;
 import com.ajmayen.softwaregazehr.model.BankAccount;
 import com.ajmayen.softwaregazehr.model.Employee;
+import com.ajmayen.softwaregazehr.model.EmployeeDocument;
+import com.ajmayen.softwaregazehr.repository.EmployeeDocumentRepository;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -14,6 +17,12 @@ import java.util.stream.Collectors;
 
 @Component
 public class EmployeeMapper {
+
+    private final EmployeeDocumentRepository documentRepository;
+
+    public EmployeeMapper(EmployeeDocumentRepository documentRepository) {
+        this.documentRepository = documentRepository;
+    }
 
     public EmployeeResponse toResponse(Employee e) {
         if (e == null) return null;
@@ -29,6 +38,13 @@ public class EmployeeMapper {
                     .setScale(2, RoundingMode.HALF_UP);
             monthlyBasic = annualBasic.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
         }
+
+        // Fetch document metadata (no binary data)
+        List<DocumentMetaResponse> documents = documentRepository
+                .findByEmployeeIdOrderByDocumentType(e.getId())
+                .stream()
+                .map(doc -> toDocumentMeta(doc, e.getId()))
+                .collect(Collectors.toList());
 
         return EmployeeResponse.builder()
                 .id(e.getId())
@@ -89,9 +105,8 @@ public class EmployeeMapper {
                 .drivingLicenseNumber(e.getDrivingLicenseNumber())
                 .panNumber(e.getPanNumber())
                 .voterIdNumber(e.getVoterIdNumber())
-                .drivingLicenseDocUrl(e.getDrivingLicenseDocUrl())
-                .panCardDocUrl(e.getPanCardDocUrl())
-                .voterIdDocUrl(e.getVoterIdDocUrl())
+                // Bank accounts
+                .documents(documents)
                 // Bank accounts
                 .bankAccounts(toBankAccountResponses(e.getBankAccounts()))
                 // Auth
@@ -104,6 +119,13 @@ public class EmployeeMapper {
     }
 
     public EmployeeListResponse toListResponse(Employee e) {
+        // Fetch profile image download URL if exists
+        String profileImageUrl = documentRepository
+                .findByEmployeeIdAndDocumentType(e.getId(), "PROFILE_IMAGE")
+                .map(doc -> "/api/v1/employees/" + e.getId()
+                        + "/documents/PROFILE_IMAGE/download")
+                .orElse(null);
+
         return EmployeeListResponse.builder()
                 .id(e.getId())
                 .employeeId(e.getEmployeeId())
@@ -115,9 +137,25 @@ public class EmployeeMapper {
                 .reportTo(e.getReportTo() != null ? e.getReportTo().getName() : null)
                 .joiningDate(e.getJoiningDate())
                 .status(e.getStatus())
-                .profileImageUrl(e.getProfileImageUrl())
+                .profileImageUrl(profileImageUrl)
                 .manager(e.isManager())
                 .build();
+    }
+
+
+    private DocumentMetaResponse toDocumentMeta(EmployeeDocument doc, Long employeeId) {
+        DocumentMetaResponse response = new DocumentMetaResponse(
+                doc.getId(),
+                doc.getDocumentType(),
+                doc.getFileName(),
+                doc.getContentType(),
+                doc.getFileSize(),
+                doc.getCreatedAt()
+        );
+        response.setDownloadUrl(
+                "/api/v1/employees/" + employeeId
+                        + "/documents/" + doc.getDocumentType() + "/download");
+        return response;
     }
 
     private List<EmployeeResponse.BankAccountResponse> toBankAccountResponses(List<BankAccount> accounts) {
@@ -134,3 +172,4 @@ public class EmployeeMapper {
                 .collect(Collectors.toList());
     }
 }
+

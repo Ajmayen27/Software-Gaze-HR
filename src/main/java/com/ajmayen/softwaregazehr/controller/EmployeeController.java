@@ -1,10 +1,9 @@
 package com.ajmayen.softwaregazehr.controller;
 
-import com.ajmayen.softwaregazehr.dto.ApiResponse;
-import com.ajmayen.softwaregazehr.dto.EmployeeListResponse;
-import com.ajmayen.softwaregazehr.dto.EmployeeRequest;
-import com.ajmayen.softwaregazehr.dto.EmployeeResponse;
+import com.ajmayen.softwaregazehr.dto.*;
+import com.ajmayen.softwaregazehr.model.EmployeeDocument;
 import com.ajmayen.softwaregazehr.model.EmployeeStatus;
+import com.ajmayen.softwaregazehr.service.EmployeeDocumentService;
 import com.ajmayen.softwaregazehr.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Sort.Direction;//// ← added this
 import org.springframework.data.domain.Sort;
 
+import java.util.List;
 
 
 @RestController
@@ -35,6 +36,7 @@ import org.springframework.data.domain.Sort;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private final EmployeeDocumentService documentService;
 
     // ── LIST ──────────────────────────────────────────────────────────────────
 
@@ -150,22 +152,86 @@ public class EmployeeController {
     @Operation(summary = "Upload employee document",
             description = "documentType: profile_image | driving_license | pan_card | voter_id")
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    public ResponseEntity<ApiResponse<String>> uploadDocument(
+    public ResponseEntity<ApiResponse<DocumentMetaResponse>> uploadDocument(
             @PathVariable Long id,
             @PathVariable String documentType,
             @RequestParam("file") MultipartFile file) {
-        String url = employeeService.uploadDocument(id, documentType, file);
-        return ResponseEntity.ok(ApiResponse.success("Document uploaded", url));
+
+        DocumentMetaResponse response =
+                documentService.uploadDocument(id, documentType, file);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Document uploaded successfully", response));
+    }
+
+
+
+
+    // ── DOCUMENTS — List metadata ─────────────────────────────────────────────
+
+    @GetMapping("/{id}/documents")
+    @Operation(
+            summary = "List all uploaded documents for an employee",
+            description = "Returns metadata only (no binary data). " +
+                    "Use the `downloadUrl` in each item to view/download the actual file."
+    )
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
+    public ResponseEntity<ApiResponse<List<DocumentMetaResponse>>> getDocuments(
+            @PathVariable Long id) {
+
+        List<DocumentMetaResponse> docs = documentService.getDocumentsMeta(id);
+        return ResponseEntity.ok(ApiResponse.success(docs));
+    }
+
+    // ── DOCUMENTS — Download ──────────────────────────────────────────────────
+
+    @GetMapping("/{id}/documents/{documentType}/download")
+    @Operation(
+            summary = "Download / view a document",
+            description = "Returns the raw file bytes with the correct Content-Type header. " +
+                    "Images render directly in the browser; PDFs open inline."
+    )
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
+    public ResponseEntity<byte[]> downloadDocument(
+            @PathVariable Long id,
+            @PathVariable String documentType) {
+
+        EmployeeDocument document = documentService.downloadDocument(id, documentType);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(document.getContentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + document.getFileName() + "\"")
+                .header(HttpHeaders.CONTENT_LENGTH,
+                        String.valueOf(document.getFileSize()))
+                .body(document.getFileData());
+    }
+
+    // ── DOCUMENTS — Delete ────────────────────────────────────────────────────
+
+    @DeleteMapping("/{id}/documents/{documentType}")
+    @Operation(summary = "Delete a specific document")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteDocument(
+            @PathVariable Long id,
+            @PathVariable String documentType) {
+
+        documentService.deleteDocument(id, documentType);
+        return ResponseEntity.ok(
+                ApiResponse.success("Document deleted successfully", null));
     }
 
     // ── BULK IMPORT ───────────────────────────────────────────────────────────
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Bulk import employees from CSV",
-            description = "CSV columns: name, workingEmail, workingPhone, joiningDate (yyyy-MM-dd), gender")
+    @Operation(
+            summary = "Bulk import employees from CSV",
+            description = "CSV columns: `name, workingEmail, workingPhone, joiningDate (yyyy-MM-dd), gender`"
+    )
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ApiResponse.PageData<EmployeeListResponse>>> importEmployees(
             @RequestParam("file") MultipartFile file) {
+
         ApiResponse.PageData<EmployeeListResponse> result =
                 employeeService.importEmployees(file);
         return ResponseEntity.status(HttpStatus.CREATED)
