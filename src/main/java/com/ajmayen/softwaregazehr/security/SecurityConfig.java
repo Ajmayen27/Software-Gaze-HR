@@ -61,6 +61,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers("/my-profile/**").hasAnyRole("EMPLOYEE")
                         .requestMatchers("/employees/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/departments/**", "/designations/**",
                                 "/shifts/**", "/locations/**",
