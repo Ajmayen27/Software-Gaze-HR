@@ -37,6 +37,10 @@ public class User extends BaseEntity implements UserDetails {
     @JsonIgnore
     private Employee employee;
 
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private Client client;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(role.name()));

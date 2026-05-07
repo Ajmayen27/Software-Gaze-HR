@@ -61,11 +61,13 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers("/my-profile/**").hasAnyRole("EMPLOYEE")
+                        .requestMatchers("/my-profile/**").hasAnyRole("EMPLOYEE","ADMIN", "MANAGER")
                         .requestMatchers("/employees/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/departments/**", "/designations/**",
                                 "/shifts/**", "/locations/**",
                                 "/salary-groups/**").hasRole("ADMIN")
+                        .requestMatchers("/clients/**").hasRole("ADMIN")
+                        .requestMatchers("/support-tickets/**").hasAnyRole("ADMIN", "MANAGER", "CLIENT")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
