@@ -99,6 +99,10 @@ public class ApiResponse<T> {
             private String role;
             private Long employeeId;
             private String employeeName;
+            private Long clientDbId;
+            private String clientId;
+            private String clientName;
+            private String companyName;
         }
     }
 

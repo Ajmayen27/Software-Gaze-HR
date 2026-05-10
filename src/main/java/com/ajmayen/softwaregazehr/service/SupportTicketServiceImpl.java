@@ -216,11 +216,19 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private String generateNextTicketNumber() {
         return ticketRepository.findTopByOrderByIdDesc()
                 .map(last -> {
-                    String[] parts = last.getTicketNumber().split("-");
-                    int next = Integer.parseInt(parts[1]) + 1;
+                    int current = extractTicketSequence(last.getTicketNumber());
+                    int next = current + 1;
                     return String.format("TKT-%04d", next);
                 })
                 .orElse("TKT-0001");
+    }
+
+    private int extractTicketSequence(String ticketNumber) {
+        if (ticketNumber == null || !ticketNumber.matches("TKT-\\d+")) {
+            log.warn("Unexpected ticket number format found while generating next ticket number: {}", ticketNumber);
+            return 0;
+        }
+        return Integer.parseInt(ticketNumber.substring(4));
     }
 
     // ── Access guards ─────────────────────────────────────────────────────────

@@ -48,6 +48,7 @@ ClientServiceImpl implements ClientService {
                 .role(Role.ROLE_CLIENT)
                 .active(true)
                 .build();
+        user = userRepository.save(user);
 
         Client client = Client.builder()
                 .clientId(clientId)
@@ -81,6 +82,7 @@ ClientServiceImpl implements ClientService {
     public ClientResponse updateClient(Long id, ClientRequest.Update request) {
         Client client = findById(id);
         client.setName(request.getName());
+        client.setContactEmail(request.getContactEmail());
         client.setCompanyName(request.getCompanyName());
         client.setPhone(request.getPhone());
         client.setAddress(request.getAddress());
@@ -110,8 +112,8 @@ ClientServiceImpl implements ClientService {
     public String generateNextClientId() {
         return clientRepository.findTopByOrderByIdDesc()
                 .map(last -> {
-                    String[] parts = last.getClientId().split("-");
-                    int next = Integer.parseInt(parts[1]) + 1;
+                    int current = extractClientSequence(last.getClientId());
+                    int next = current + 1;
                     return String.format("CLT-%04d", next);
                 })
                 .orElse("CLT-0001");
@@ -122,6 +124,14 @@ ClientServiceImpl implements ClientService {
     private Client findById(Long id) {
         return clientRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client not found with id: " + id));
+    }
+
+    private int extractClientSequence(String clientId) {
+        if (clientId == null || !clientId.matches("CLT-\\d+")) {
+            log.warn("Unexpected client id format found while generating next client id: {}", clientId);
+            return 0;
+        }
+        return Integer.parseInt(clientId.substring(4));
     }
 
     private ClientResponse toResponse(Client c) {

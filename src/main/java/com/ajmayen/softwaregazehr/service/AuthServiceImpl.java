@@ -3,10 +3,12 @@ package com.ajmayen.softwaregazehr.service;
 import com.ajmayen.softwaregazehr.customException.BadRequestException;
 import com.ajmayen.softwaregazehr.customException.DuplicateResourceException;
 import com.ajmayen.softwaregazehr.dto.AuthRequest;
+import com.ajmayen.softwaregazehr.model.Client;
 import com.ajmayen.softwaregazehr.model.Employee;
 import com.ajmayen.softwaregazehr.model.RefreshToken;
 import com.ajmayen.softwaregazehr.model.Role;
 import com.ajmayen.softwaregazehr.model.User;
+import com.ajmayen.softwaregazehr.repository.ClientRepository;
 import com.ajmayen.softwaregazehr.repository.UserRepository;
 import com.ajmayen.softwaregazehr.dto.ApiResponse;
 import com.ajmayen.softwaregazehr.security.JwtService;
@@ -28,6 +30,7 @@ public class AuthServiceImpl implements AuthService{
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
+    private final ClientRepository clientRepository;
 
     @Override
     @Transactional
@@ -94,6 +97,9 @@ public class AuthServiceImpl implements AuthService{
 
     private ApiResponse.AuthResponse.TokenPair buildTokenResponse(User user, String accessToken, String refreshToken) {
         Employee employee = user.getEmployee();
+        Client client = user.getRole() == Role.ROLE_CLIENT
+                ? clientRepository.findByUserId(user.getId()).orElse(null)
+                : null;
 
         ApiResponse.AuthResponse.UserInfo userInfo = ApiResponse.AuthResponse.UserInfo.builder()
                 .id(user.getId())
@@ -101,6 +107,10 @@ public class AuthServiceImpl implements AuthService{
                 .role(user.getRole().name())
                 .employeeId(employee != null ? employee.getId() : null)
                 .employeeName(employee != null ? employee.getName() : null)
+                .clientDbId(client != null ? client.getId() : null)
+                .clientId(client != null ? client.getClientId() : null)
+                .clientName(client != null ? client.getName() : null)
+                .companyName(client != null ? client.getCompanyName() : null)
                 .build();
 
         return ApiResponse.AuthResponse.TokenPair.builder()

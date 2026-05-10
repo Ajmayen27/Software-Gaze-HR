@@ -39,5 +39,9 @@ public class ClientRequest {
         private String phone;
 
         private String address;
+
+        private String password;
+
+        private String contactEmail;
     }
 }
