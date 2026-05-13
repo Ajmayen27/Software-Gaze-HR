@@ -4,7 +4,7 @@ Welcome to the backend repository of the **SoftwareGaze HR Management Portal**. 
 
 ## About The Project
 
-SoftwareGaze HR is designed to be the central system of record for a company's workforce. It helps replace scattered spreadsheets and disconnected databases with a secure backend for onboarding, employee directory management, salary frameworks, payroll processing, payslips, and document storage.
+SoftwareGaze HR is designed to be the central system of record for a company's workforce. It helps replace scattered spreadsheets and disconnected databases with a secure backend for onboarding, employee directory management, salary frameworks, payroll processing, payslips, client support tickets, and document storage.
 
 The system links employee records into the organization's structure by tracking location, shift, department, designation, manager, salary group, annual CTC, bank accounts, and login identity.
 
@@ -100,12 +100,48 @@ The system connects HR records with authenticated software access:
 
 * **JWT Authentication:** Stateless Bearer token authentication with refresh token support.
 * **User Provisioning:** Employees can be linked to application users for login.
-* **RBAC Controls:** API access is guarded by `ADMIN`, `MANAGER`, and `EMPLOYEE` roles.
+* **RBAC Controls:** API access is guarded by `ADMIN`, `MANAGER`, `EMPLOYEE`, and `CLIENT` roles.
 
-### 5. Bulk Operations and Document Safety
+### 5. Client Support Ticket System
+
+The support module lets external clients log in, create support tickets, exchange messages with admins/managers, and track ticket status through a controlled workflow.
+
+Main support entities:
+
+* **Client:** External client profile linked to a `ROLE_CLIENT` user account.
+* **SupportTicket:** Main issue record with title, description, category, priority, status, assignee, resolution note, and tags.
+* **TicketMessage:** Conversation messages between client and admin/manager.
+
+Ticket statuses:
+
+* `OPEN`
+* `IN_PROGRESS`
+* `WAITING_FOR_CLIENT`
+* `RESOLVED`
+* `CLOSED`
+* `REOPENED`
+
+Ticket categories:
+
+* `GENERAL`
+* `BILLING`
+* `TECHNICAL`
+* `BUG`
+* `FEATURE_REQUEST`
+* `OTHER`
+
+Ticket priorities:
+
+* `LOW`
+* `MEDIUM`
+* `HIGH`
+* `CRITICAL`
+
+### 6. Bulk Operations and Document Safety
 
 * **CSV Import:** Admins can import employees through `/employees/import`.
 * **Document Uploads:** Employee documents can be uploaded, listed, downloaded, and deleted based on role permissions.
+* **Support Notifications:** Ticket-created, ticket-resolved, and admin-reply events can send email notifications through the configured mail service.
 
 ---
 
@@ -131,6 +167,11 @@ DATASOURCE_USER=<YOUR_DB_USER>
 DATASOURCE_PASSWORD=<YOUR_DB_PASSWORD>
 DATASOURCE_DRIVER=org.postgresql.Driver
 JWT_SECRET=<YOUR_LONG_256_BIT_SECRET_KEY>
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<YOUR_MAIL_USERNAME>
+MAIL_PASSWORD=<YOUR_MAIL_APP_PASSWORD>
+SUPPORT_EMAIL=<ADMIN_SUPPORT_INBOX>
 ```
 
 ---
@@ -173,6 +214,8 @@ Once the server is running, Swagger UI is available at:
 * `POST /auth/login`
 * `POST /auth/refresh-token`
 
+Clients log in through the same endpoint with their `contactEmail` and password. The login response includes client identity fields when the user role is `ROLE_CLIENT`.
+
 ### Employees
 
 * `GET /employees`
@@ -192,6 +235,45 @@ Once the server is running, Swagger UI is available at:
 * `POST /my-profile/documents/{documentType}`
 * `GET /my-profile/payslips`
 * `GET /my-profile/payslips/{id}/download`
+
+### Clients
+
+Admin-only client profile management:
+
+* `POST /clients`
+* `GET /clients`
+* `GET /clients/{id}`
+* `PUT /clients/{id}`
+* `PATCH /clients/{id}/status`
+* `DELETE /clients/{id}`
+* `GET /clients/next-client-id`
+
+Logged-in client self-service:
+
+* `GET /client-profile`
+* `PUT /client-profile`
+
+Create client payload:
+
+```json
+{
+  "name": "Md Altaf",
+  "companyName": "SoftwareGaze Client Ltd",
+  "contactEmail": "client@example.com",
+  "phone": "+8801712345678",
+  "address": "Dhaka, Bangladesh",
+  "password": "client123"
+}
+```
+
+Client login payload:
+
+```json
+{
+  "email": "client@example.com",
+  "password": "client123"
+}
+```
 
 ### Lookups
 
@@ -225,6 +307,64 @@ Once the server is running, Swagger UI is available at:
 * `GET /payslips/{id}`
 * `GET /payslips/{id}/download`
 * `GET /my-profile/payslips/{id}/download`
+
+### Support Tickets
+
+Client and admin/manager support workflow:
+
+* `POST /support-tickets`
+* `GET /support-tickets`
+* `GET /support-tickets/{id}`
+* `PATCH /support-tickets/{id}/assign`
+* `PATCH /support-tickets/{id}/resolve`
+* `PATCH /support-tickets/{id}/close`
+* `PATCH /support-tickets/{id}/reopen`
+* `POST /support-tickets/{id}/messages`
+* `GET /support-tickets/{id}/messages`
+
+Client permissions:
+
+* Create tickets.
+* View only their own tickets.
+* Send and read messages on their own tickets.
+* Close resolved tickets.
+* Reopen resolved or closed tickets.
+
+Admin/manager permissions:
+
+* View all tickets.
+* Assign tickets.
+* Set priority.
+* Reply to tickets.
+* Resolve tickets with resolution notes and tags.
+
+Create ticket payload:
+
+```json
+{
+  "title": "Cannot access payslip",
+  "description": "The download button is not working for my April payslip.",
+  "category": "TECHNICAL",
+  "priority": "HIGH"
+}
+```
+
+Send ticket message payload:
+
+```json
+{
+  "message": "The issue happens after I click the download button."
+}
+```
+
+Resolve ticket payload:
+
+```json
+{
+  "resolutionNote": "Fixed the payslip download response and verified PDF generation.",
+  "tags": "PDF, Payroll, Backend"
+}
+```
 
 ---
 
@@ -266,11 +406,39 @@ Example payroll run payload:
 
 ---
 
+## Client Support Workflow
+
+1. Admin creates a client profile with contact email and password.
+2. Client logs in with `POST /auth/login` using contact email as `email`.
+3. Client opens their profile through `GET /client-profile`.
+4. Client creates a support ticket using `POST /support-tickets`.
+5. Admin or manager sees the ticket in `GET /support-tickets`.
+6. Admin assigns the ticket and optionally changes priority.
+7. Client and admin communicate through `/support-tickets/{id}/messages`.
+8. Admin resolves the ticket with a resolution note and tags.
+9. Client closes the ticket if satisfied, or reopens it if the issue persists.
+
+Status movement:
+
+```text
+OPEN -> IN_PROGRESS -> WAITING_FOR_CLIENT -> RESOLVED -> CLOSED
+```
+
+Client replies can move a waiting ticket back to `IN_PROGRESS`. Reopened tickets use `REOPENED`.
+
+---
+
 ## Application Architecture Notes
 
 ### Lazy Loading
 
-The backend uses lazy loading for entity relations where possible. Some mappings and DTO conversion paths avoid exposing lazy proxies directly to API consumers.
+The backend uses lazy loading for entity relations where possible. DTO conversion paths avoid exposing lazy proxies directly to API consumers.
+
+Support ticket reads use transactional read boundaries and entity graphs for `client`, `assignedTo`, and ticket message `sender` so ticket detail and message APIs work correctly with `open-in-view: false`.
+
+### Role Schema Compatibility
+
+The `ROLE_CLIENT` value is included in the `Role` enum. A startup compatibility check refreshes the PostgreSQL `app_users.role` check constraint so older databases created before `ROLE_CLIENT` can accept client users.
 
 ### Pagination and Filtering
 

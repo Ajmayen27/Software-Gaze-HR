@@ -56,6 +56,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     // ── List ──────────────────────────────────────────────────────────────────
 
     @Override
+    @Transactional(readOnly = true)
     public Page<SupportTicketResponse> getAllTickets(TicketStatus status, Pageable pageable, User currentUser) {
         if (currentUser.getRole() == Role.ROLE_CLIENT) {
             Client client = clientRepository.findByUserId(currentUser.getId())
@@ -79,6 +80,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     // ── Get one ───────────────────────────────────────────────────────────────
 
     @Override
+    @Transactional(readOnly = true)
     public SupportTicketResponse getTicketById(Long id, User currentUser) {
         SupportTicket ticket = findById(id);
         assertAccess(ticket, currentUser);
@@ -204,6 +206,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TicketMessageResponse> getMessages(Long ticketId, User currentUser) {
         SupportTicket ticket = findById(ticketId);
         assertAccess(ticket, currentUser);
@@ -248,7 +251,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     private SupportTicket findById(Long id) {
-        return ticketRepository.findById(id)
+        return ticketRepository.findWithClientAndAssignedToById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found with id: " + id));
     }
 
