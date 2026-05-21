@@ -3,6 +3,7 @@ package com.ajmayen.softwaregazehr.dto;
 import com.ajmayen.softwaregazehr.model.EmployeeStatus;
 import com.ajmayen.softwaregazehr.model.EmployeeWorkStatus;
 import com.ajmayen.softwaregazehr.model.Gender;
+import com.ajmayen.softwaregazehr.validation.BangladeshiPhoneNumber;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +28,7 @@ public class EmployeeRequest {
     @NotBlank(message = "Working email is required")
     private String workingEmail;
 
+    @BangladeshiPhoneNumber
     private String workingPhone;
 
     private String profileImageUrl;
@@ -46,6 +48,7 @@ public class EmployeeRequest {
     private Gender gender;
     private LocalDate dateOfBirth;
     private String personalEmail;
+    @BangladeshiPhoneNumber
     private String personalPhone;
     private boolean married = false;
 

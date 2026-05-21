@@ -1,5 +1,6 @@
 package com.ajmayen.softwaregazehr.dto;
 
+import com.ajmayen.softwaregazehr.validation.BangladeshiPhoneNumber;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,7 @@ public class ClientRequest {
         @Email(message = "Invalid email format")
         private String contactEmail;
 
+        @BangladeshiPhoneNumber
         private String phone;
 
         private String address;
@@ -36,6 +38,7 @@ public class ClientRequest {
 
         private String companyName;
 
+        @BangladeshiPhoneNumber
         private String phone;
 
         private String address;
