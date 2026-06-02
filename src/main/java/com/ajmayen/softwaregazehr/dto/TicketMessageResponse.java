@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -16,6 +17,7 @@ public class TicketMessageResponse {
     private String message;
     private Role senderRole;
     private SenderInfo sender;
+    private List<TicketAttachmentResponse> attachments;
     private LocalDateTime createdAt;
 
     @Data

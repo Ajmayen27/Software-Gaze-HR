@@ -51,7 +51,8 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             // Static assets (JS/CSS for Swagger UI)
             "/webjars/**",
-            "/actuator/health"
+            "/actuator/health",
+            "/ws/**"
     };
 
     @Bean

@@ -9,11 +9,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +31,9 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private final ClientRepository clientRepository;
     private final UserRepository userRepository;
     private final EmailNotificationService emailService;
+    private final TicketMessageAttachmentRepository attachmentRepository;
+    private final TicketAttachmentService attachmentService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     // ── Create ────────────────────────────────────────────────────────────────
 
@@ -180,14 +189,27 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             throw new BadRequestException("Cannot message on a closed ticket");
         }
 
+        List<Long> attachmentIds = normalizeAttachmentIds(request.getAttachmentIds());
+        String messageText = normalizeMessage(request.getMessage());
+        validateMessagePayload(messageText, attachmentIds);
+        List<TicketMessageAttachment> attachments =
+                resolvePendingAttachments(ticket, attachmentIds, currentUser);
+
         TicketMessage msg = TicketMessage.builder()
                 .ticket(ticket)
                 .sender(currentUser)
                 .senderRole(currentUser.getRole())
-                .message(request.getMessage())
+                .message(messageText)
                 .build();
 
         msg = messageRepository.save(msg);
+        for (TicketMessageAttachment attachment : attachments) {
+            attachment.setMessage(msg);
+        }
+        if (!attachments.isEmpty()) {
+            attachmentRepository.saveAll(attachments);
+            msg.setAttachments(attachments);
+        }
 
         // Admin replying → notify client and set to WAITING_FOR_CLIENT
         if (currentUser.getRole() == Role.ROLE_ADMIN || currentUser.getRole() == Role.ROLE_MANAGER) {
@@ -202,7 +224,9 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             ticketRepository.save(ticket);
         }
 
-        return toMessageResponse(msg);
+        TicketMessageResponse response = toMessageResponse(msg, ticketId);
+        broadcastMessage(ticketId, response);
+        return response;
     }
 
     @Override
@@ -211,7 +235,66 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         SupportTicket ticket = findById(ticketId);
         assertAccess(ticket, currentUser);
         return messageRepository.findByTicketIdOrderByCreatedAtAsc(ticketId)
-                .stream().map(this::toMessageResponse).toList();
+                .stream().map(message -> toMessageResponse(message, ticketId)).toList();
+    }
+
+    private List<Long> normalizeAttachmentIds(List<Long> attachmentIds) {
+        if (attachmentIds == null || attachmentIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return new LinkedHashSet<>(attachmentIds).stream().toList();
+    }
+
+    private String normalizeMessage(String message) {
+        return message == null ? "" : message.trim();
+    }
+
+    private void validateMessagePayload(String message, List<Long> attachmentIds) {
+        attachmentService.validateImageCount(attachmentIds);
+        if (message.isBlank() && attachmentIds.isEmpty()) {
+            throw new BadRequestException("Message text or at least one picture is required");
+        }
+    }
+
+    private List<TicketMessageAttachment> resolvePendingAttachments(SupportTicket ticket,
+                                                                    List<Long> attachmentIds,
+                                                                    User currentUser) {
+        if (attachmentIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, TicketMessageAttachment> attachmentsById = attachmentRepository.findByIdIn(attachmentIds)
+                .stream()
+                .collect(Collectors.toMap(TicketMessageAttachment::getId, Function.identity()));
+
+        return attachmentIds.stream()
+                .map(id -> {
+                    TicketMessageAttachment attachment = attachmentsById.get(id);
+                    if (attachment == null) {
+                        throw new ResourceNotFoundException("Attachment not found with id: " + id);
+                    }
+                    validateAttachmentOwnership(ticket, attachment, currentUser);
+                    return attachment;
+                })
+                .toList();
+    }
+
+    private void validateAttachmentOwnership(SupportTicket ticket,
+                                             TicketMessageAttachment attachment,
+                                             User currentUser) {
+        if (!attachment.getTicket().getId().equals(ticket.getId())) {
+            throw new BadRequestException("Attachment does not belong to this ticket");
+        }
+        if (!attachment.getUploadedBy().getId().equals(currentUser.getId())) {
+            throw new BadRequestException("Attachment was uploaded by another user");
+        }
+        if (attachment.getMessage() != null) {
+            throw new BadRequestException("Attachment is already linked to another message");
+        }
+    }
+
+    private void broadcastMessage(Long ticketId, TicketMessageResponse response) {
+        messagingTemplate.convertAndSend("/topic/support-tickets/" + ticketId + "/messages", response);
     }
 
     // ── Ticket number generator ───────────────────────────────────────────────
@@ -295,7 +378,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 .build();
     }
 
-    private TicketMessageResponse toMessageResponse(TicketMessage m) {
+    private TicketMessageResponse toMessageResponse(TicketMessage m, Long ticketId) {
         return TicketMessageResponse.builder()
                 .id(m.getId())
                 .message(m.getMessage())
@@ -304,6 +387,9 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                         .id(m.getSender().getId())
                         .email(m.getSender().getEmail())
                         .build())
+                .attachments(m.getAttachments() == null ? List.of() : m.getAttachments().stream()
+                        .map(attachment -> attachmentService.toResponse(attachment, ticketId))
+                        .toList())
                 .createdAt(m.getCreatedAt())
                 .build();
     }

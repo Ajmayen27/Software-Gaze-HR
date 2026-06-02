@@ -10,6 +10,6 @@ import java.util.List;
 @Repository
 public interface TicketMessageRepository extends JpaRepository<TicketMessage, Long> {
 
-    @EntityGraph(attributePaths = {"sender"})
+    @EntityGraph(attributePaths = {"sender", "attachments"})
     List<TicketMessage> findByTicketIdOrderByCreatedAtAsc(Long ticketId);
 }

@@ -3,6 +3,8 @@ package com.ajmayen.softwaregazehr.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.List;
+
 @Entity
 @Table(name = "ticket_messages")
 @Getter
@@ -26,4 +28,7 @@ public class TicketMessage extends BaseEntity {
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
+
+    @OneToMany(mappedBy = "message", fetch = FetchType.LAZY)
+    private List<TicketMessageAttachment> attachments;
 }
