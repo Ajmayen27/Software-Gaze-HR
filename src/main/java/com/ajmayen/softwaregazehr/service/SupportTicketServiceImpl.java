@@ -212,7 +212,9 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         }
 
         // Admin replying → notify client and set to WAITING_FOR_CLIENT
-        if (currentUser.getRole() == Role.ROLE_ADMIN || currentUser.getRole() == Role.ROLE_MANAGER) {
+        if (currentUser.getRole() == Role.ROLE_ADMIN
+                || currentUser.getRole() == Role.ROLE_MANAGER
+                || currentUser.getRole() == Role.ROLE_SUPPORT_STAFF) {
             ticket.setStatus(TicketStatus.WAITING_FOR_CLIENT);
             ticketRepository.save(ticket);
             emailService.sendNewMessageNotificationToClient(ticket);

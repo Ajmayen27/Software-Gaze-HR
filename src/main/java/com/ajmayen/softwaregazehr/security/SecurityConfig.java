@@ -68,8 +68,8 @@ public class SecurityConfig {
                         .requestMatchers("/departments/**", "/designations/**",
                                 "/shifts/**", "/locations/**",
                                 "/salary-groups/**").hasRole("ADMIN")
-                        .requestMatchers("/clients/**").hasRole("ADMIN")
-                        .requestMatchers("/support-tickets/**").hasAnyRole("ADMIN", "MANAGER", "CLIENT")
+                        .requestMatchers("/clients/**").hasAnyRole("ADMIN", "SUPPORT_STAFF")
+                        .requestMatchers("/support-tickets/**").hasAnyRole("ADMIN", "MANAGER", "SUPPORT_STAFF", "CLIENT")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

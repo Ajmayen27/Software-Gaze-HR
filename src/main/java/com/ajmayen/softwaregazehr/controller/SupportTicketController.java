@@ -48,8 +48,8 @@ public class SupportTicketController {
     // ── List tickets ──────────────────────────────────────────────────────────
 
     @GetMapping
-    @Operation(summary = "List tickets — Admin sees all, Client sees own")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @Operation(summary = "List tickets - Admin/Manager/Support Staff see all, Client sees own")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<ApiResponse<ApiResponse.PageData<SupportTicketResponse>>> getAllTickets(
             @RequestParam(required = false) TicketStatus status,
             @RequestParam(defaultValue = "0") int page,
@@ -63,7 +63,7 @@ public class SupportTicketController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get ticket detail")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<ApiResponse<SupportTicketResponse>> getTicketById(@PathVariable Long id) {
         return ResponseEntity.ok(
                 ApiResponse.success(ticketService.getTicketById(id, currentUser())));
@@ -72,8 +72,8 @@ public class SupportTicketController {
     // ── Admin assigns ─────────────────────────────────────────────────────────
 
     @PatchMapping("/{id}/assign")
-    @Operation(summary = "Assign ticket and set priority — moves status to IN_PROGRESS (Admin/Manager)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @Operation(summary = "Assign ticket and set priority - moves status to IN_PROGRESS (Admin/Manager/Support Staff)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF')")
     public ResponseEntity<ApiResponse<SupportTicketResponse>> assignTicket(
             @PathVariable Long id,
             @RequestBody SupportTicketRequest.Assign request) {
@@ -85,8 +85,8 @@ public class SupportTicketController {
     // ── Admin resolves ────────────────────────────────────────────────────────
 
     @PatchMapping("/{id}/resolve")
-    @Operation(summary = "Resolve a ticket — moves status to RESOLVED and emails client (Admin/Manager)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @Operation(summary = "Resolve a ticket - moves status to RESOLVED and emails client (Admin/Manager/Support Staff)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF')")
     public ResponseEntity<ApiResponse<SupportTicketResponse>> resolveTicket(
             @PathVariable Long id,
             @Valid @RequestBody SupportTicketRequest.Resolve request) {
@@ -120,8 +120,8 @@ public class SupportTicketController {
     // ── Messages ──────────────────────────────────────────────────────────────
 
     @PostMapping("/{id}/messages")
-    @Operation(summary = "Post a message on a ticket (Admin or Client)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @Operation(summary = "Post a message on a ticket (Admin/Manager/Support Staff/Client)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<ApiResponse<TicketMessageResponse>> addMessage(
             @PathVariable Long id,
             @Valid @RequestBody TicketMessageRequest request) {
@@ -132,7 +132,7 @@ public class SupportTicketController {
 
     @GetMapping("/{id}/messages")
     @Operation(summary = "Get all messages on a ticket")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<ApiResponse<List<TicketMessageResponse>>> getMessages(@PathVariable Long id) {
         return ResponseEntity.ok(
                 ApiResponse.success(ticketService.getMessages(id, currentUser())));

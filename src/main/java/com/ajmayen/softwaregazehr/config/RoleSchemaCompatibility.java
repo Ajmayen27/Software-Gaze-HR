@@ -22,28 +22,39 @@ public class  RoleSchemaCompatibility {
 
     @EventListener(ApplicationReadyEvent.class)
     public void ensureAppUserRoleConstraintSupportsAllRoles() {
+        ensureRoleConstraintSupportsAllRoles("app_users", "role", "app_users_role_check");
+        ensureRoleConstraintSupportsAllRoles("ticket_messages", "sender_role", "ticket_messages_sender_role_check");
+    }
+
+    private void ensureRoleConstraintSupportsAllRoles(String tableName, String columnName, String constraintName) {
         try {
             List<String> constraints = jdbcTemplate.queryForList("""
                     SELECT c.conname
                     FROM pg_constraint c
                     JOIN pg_class t ON t.oid = c.conrelid
-                    WHERE t.relname = 'app_users'
+                    WHERE t.relname = ?
                       AND c.contype = 'c'
-                      AND pg_get_constraintdef(c.oid) ILIKE '%role%'
+                      AND pg_get_constraintdef(c.oid) ILIKE ?
                       AND pg_get_constraintdef(c.oid) ILIKE '%ROLE_%'
-                    """, String.class);
+                    """, String.class, tableName, "%" + columnName + "%");
 
             constraints.forEach(constraint ->
-                    jdbcTemplate.execute("ALTER TABLE app_users DROP CONSTRAINT IF EXISTS " + quoteIdentifier(constraint)));
+                    jdbcTemplate.execute("ALTER TABLE " + quoteIdentifier(tableName)
+                            + " DROP CONSTRAINT IF EXISTS " + quoteIdentifier(constraint)));
+            jdbcTemplate.execute("ALTER TABLE " + quoteIdentifier(tableName)
+                    + " DROP CONSTRAINT IF EXISTS " + quoteIdentifier(constraintName));
 
             String allowedRoles = Arrays.stream(Role.values())
                     .map(role -> "'" + role.name() + "'")
                     .collect(Collectors.joining(", "));
 
-            jdbcTemplate.execute("ALTER TABLE app_users ADD CONSTRAINT app_users_role_check CHECK (role IN (" + allowedRoles + "))");
-            log.info("Verified app_users.role check constraint supports roles: {}", allowedRoles);
+            jdbcTemplate.execute("ALTER TABLE " + quoteIdentifier(tableName)
+                    + " ADD CONSTRAINT " + quoteIdentifier(constraintName)
+                    + " CHECK (" + quoteIdentifier(columnName) + " IN (" + allowedRoles + "))");
+            log.info("Verified {}.{} check constraint supports roles: {}", tableName, columnName, allowedRoles);
         } catch (DataAccessException ex) {
-            log.warn("Could not verify app_users.role check constraint. Client role inserts may fail until the schema is updated.", ex);
+            log.warn("Could not verify {}.{} role check constraint. New role inserts may fail until the schema is updated.",
+                    tableName, columnName, ex);
         }
     }
 

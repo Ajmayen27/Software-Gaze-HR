@@ -21,9 +21,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/clients")
 @RequiredArgsConstructor
-@Tag(name = "Clients", description = "Client profile management — Admin only")
+@Tag(name = "Clients", description = "Client profile management for Admin and Support Staff")
 @SecurityRequirement(name = "bearerAuth")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPPORT_STAFF')")
 public class ClientController {
 
     private final ClientService clientService;

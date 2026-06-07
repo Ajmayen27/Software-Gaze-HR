@@ -20,6 +20,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -51,6 +53,36 @@ public class AuthServiceImpl implements AuthService{
         log.info("Registered new admin user: {}", user.getEmail());
 
         return buildTokenPair(user);
+    }
+
+    @Override
+    @Transactional
+    public ApiResponse.AuthResponse.UserInfo registerSupportStaff(AuthRequest.Register request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new DuplicateResourceException(
+                    "Email already registered: " + request.getEmail());
+        }
+
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(Role.ROLE_SUPPORT_STAFF)
+                .active(true)
+                .build();
+
+        user = userRepository.save(user);
+        log.info("Registered new support staff user: {}", user.getEmail());
+
+        return buildUserInfo(user);
+    }
+
+    @Override
+    @Transactional
+    public List<ApiResponse.AuthResponse.UserInfo> getSupportStaffUsers() {
+        return userRepository.findByRoleOrderByCreatedAtDesc(Role.ROLE_SUPPORT_STAFF)
+                .stream()
+                .map(this::buildUserInfo)
+                .toList();
     }
 
     @Override
@@ -96,12 +128,24 @@ public class AuthServiceImpl implements AuthService{
     }
 
     private ApiResponse.AuthResponse.TokenPair buildTokenResponse(User user, String accessToken, String refreshToken) {
+        ApiResponse.AuthResponse.UserInfo userInfo = buildUserInfo(user);
+
+        return ApiResponse.AuthResponse.TokenPair.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .expiresIn(jwtService.getExpirationTime())
+                .user(userInfo)
+                .build();
+    }
+
+    private ApiResponse.AuthResponse.UserInfo buildUserInfo(User user) {
         Employee employee = user.getEmployee();
         Client client = user.getRole() == Role.ROLE_CLIENT
                 ? clientRepository.findByUserId(user.getId()).orElse(null)
                 : null;
 
-        ApiResponse.AuthResponse.UserInfo userInfo = ApiResponse.AuthResponse.UserInfo.builder()
+        return ApiResponse.AuthResponse.UserInfo.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .role(user.getRole().name())
@@ -111,14 +155,6 @@ public class AuthServiceImpl implements AuthService{
                 .clientId(client != null ? client.getClientId() : null)
                 .clientName(client != null ? client.getName() : null)
                 .companyName(client != null ? client.getCompanyName() : null)
-                .build();
-
-        return ApiResponse.AuthResponse.TokenPair.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .expiresIn(jwtService.getExpirationTime())
-                .user(userInfo)
                 .build();
     }
 

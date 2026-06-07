@@ -40,7 +40,7 @@ public class SupportTicketAttachmentController {
     @PostMapping(value = "/{ticketId}/message-attachments",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload up to 3 pictures before sending a support message")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<ApiResponse<List<TicketAttachmentResponse>>> uploadMessageAttachments(
             @PathVariable Long ticketId,
             @RequestParam("files") List<MultipartFile> files) {
@@ -54,7 +54,7 @@ public class SupportTicketAttachmentController {
 
     @GetMapping("/{ticketId}/attachments/{attachmentId}/download")
     @Operation(summary = "Download or view a support message picture")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CLIENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPPORT_STAFF', 'CLIENT')")
     public ResponseEntity<byte[]> downloadAttachment(
             @PathVariable Long ticketId,
             @PathVariable Long attachmentId) {
