@@ -18,8 +18,6 @@ public class SupportTicketRequest {
 
         @NotNull(message = "Category is required")
         private TicketCategory category;
-
-        private TicketPriority priority;
     }
 
     @Data

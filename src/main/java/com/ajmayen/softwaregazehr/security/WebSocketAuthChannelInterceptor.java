@@ -30,7 +30,8 @@ import java.util.regex.Pattern;
 
 @Component
 @RequiredArgsConstructor
-public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
+public class
+WebSocketAuthChannelInterceptor implements ChannelInterceptor {
 
     private static final Pattern TICKET_MESSAGE_TOPIC =
             Pattern.compile("^/topic/support-tickets/(\\d+)/messages$");

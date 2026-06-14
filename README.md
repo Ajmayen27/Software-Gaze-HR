@@ -104,12 +104,12 @@ The system connects HR records with authenticated software access:
 
 ### 5. Client Support Ticket System
 
-The support module lets external clients log in, create support tickets, exchange real-time messages with admins/managers, upload issue screenshots, and track ticket status through a controlled workflow.
+The support module lets external clients log in, create support tickets, exchange real-time messages with admins, managers, and support staff, upload issue screenshots, and track ticket status through a controlled workflow.
 
 Main support entities:
 
 * **Client:** External client profile linked to a `ROLE_CLIENT` user account.
-* **SupportTicket:** Main issue record with title, description, category, priority, status, assignee, resolution note, and tags.
+* **SupportTicket:** Main issue record with title, description, category, support-side priority, status, assignee, resolution note, and tags.
 * **TicketMessage:** Conversation messages between client and admin/manager.
 * **TicketMessageAttachment:** Image attachments linked to support messages.
 
@@ -117,9 +117,9 @@ Support system capabilities:
 
 * **Client Portal Access:** Clients can log in using their contact email and password.
 * **Support Staff Access:** Support staff users can manage clients and handle support tickets without employee, payroll, or lookup administration access.
-* **Ticket Creation:** Clients can create tickets with title, description, category, and priority.
+* **Ticket Creation:** Clients can create tickets with title, description, and category. Clients do not choose priority.
 * **Scoped Ticket Visibility:** Clients see only their own tickets. Admins, managers, and support staff see all tickets.
-* **Ticket Assignment:** Admins, managers, and support staff can assign tickets and update priority.
+* **Ticket Assignment:** Admins, managers, and support staff can assign tickets to support users and set priority.
 * **Real-Time Messaging:** Clients and support team members can exchange messages over STOMP WebSocket.
 * **REST Messaging Fallback:** The existing REST message API still works and broadcasts new messages live.
 * **Picture Attachments:** Each message can include up to 3 uploaded pictures.
@@ -145,13 +145,6 @@ Ticket categories:
 * `BUG`
 * `FEATURE_REQUEST`
 * `OTHER`
-
-Ticket priorities:
-
-* `LOW`
-* `MEDIUM`
-* `HIGH`
-* `CRITICAL`
 
 ### 6. Bulk Operations and Document Safety
 
@@ -377,7 +370,7 @@ Client login payload:
 
 ### Support Tickets
 
-Client and admin/manager support workflow:
+Client, admin, manager, and support-staff support workflow:
 
 * `POST /support-tickets`
 * `GET /support-tickets`
@@ -396,6 +389,7 @@ Realtime support chat:
 * WebSocket endpoint: `ws://localhost:8081/api/v1/ws?token=<JWT_ACCESS_TOKEN>`
 * Subscribe destination: `/topic/support-tickets/{ticketId}/messages`
 * Send destination: `/app/support-tickets/{ticketId}/messages`
+* Support staff uses the same REST message API and WebSocket destinations as admin/manager.
 
 Client permissions:
 
@@ -411,7 +405,7 @@ Admin/manager permissions:
 
 * View all tickets.
 * Assign tickets.
-* Set priority.
+* Set ticket priority.
 * Upload pictures for ticket messages.
 * Reply to tickets through REST or WebSocket.
 * Download support message pictures.
@@ -421,11 +415,37 @@ Support staff permissions:
 
 * Manage client profiles through `/clients`.
 * View all support tickets.
-* Assign tickets and update priority.
+* Assign tickets to support users and set ticket priority.
 * Upload and download support message pictures.
 * Reply to tickets through REST or WebSocket.
 * Resolve tickets with resolution notes and tags.
 * Cannot access employee management, payroll, salary setup, or lookup administration APIs unless another role is granted separately.
+
+Support staff frontend routing:
+
+```js
+const canHandleSupport = [
+  "ROLE_ADMIN",
+  "ROLE_MANAGER",
+  "ROLE_SUPPORT_STAFF"
+].includes(user.role);
+
+const canManageClients = [
+  "ROLE_ADMIN",
+  "ROLE_SUPPORT_STAFF"
+].includes(user.role);
+```
+
+No separate support-staff chat API is required. For chat, use:
+
+```text
+POST /support-tickets/{id}/messages
+GET /support-tickets/{id}/messages
+POST /support-tickets/{id}/message-attachments
+GET /support-tickets/{id}/attachments/{attachmentId}/download
+/app/support-tickets/{ticketId}/messages
+/topic/support-tickets/{ticketId}/messages
+```
 
 Create ticket payload:
 
@@ -433,10 +453,26 @@ Create ticket payload:
 {
   "title": "Cannot access payslip",
   "description": "The download button is not working for my April payslip.",
-  "category": "TECHNICAL",
+  "category": "TECHNICAL"
+}
+```
+
+Clients do not send priority during ticket creation. Admins, managers, and support staff set priority from the assignment/support handling UI:
+
+```json
+{
+  "assignedToId": 10,
   "priority": "HIGH"
 }
 ```
+
+Allowed priority values:
+
+```text
+LOW, MEDIUM, HIGH, CRITICAL
+```
+
+Older databases may still have `support_tickets.priority` as `NOT NULL`. On startup, the backend runs a compatibility check that makes this column nullable so clients can create tickets without priority and support-side users can set it later.
 
 Send ticket message payload:
 
@@ -585,7 +621,7 @@ Example payroll run payload:
 3. Client opens their profile through `GET /client-profile`.
 4. Client creates a support ticket using `POST /support-tickets`.
 5. Admin, manager, or support staff sees the ticket in `GET /support-tickets`.
-6. Admin, manager, or support staff assigns the ticket and optionally changes priority.
+6. Admin, manager, or support staff assigns the ticket.
 7. The ticket detail page loads old messages through `GET /support-tickets/{id}/messages`.
 8. The frontend connects to the WebSocket endpoint `/ws` with the JWT token.
 9. The frontend subscribes to `/topic/support-tickets/{id}/messages`.
@@ -656,7 +692,7 @@ Support ticket reads use transactional read boundaries and entity graphs for `cl
 
 ### Role Schema Compatibility
 
-The `ROLE_CLIENT` and `ROLE_SUPPORT_STAFF` values are included in the `Role` enum. A startup compatibility check refreshes the PostgreSQL `app_users.role` check constraint so older databases created before newer roles can accept those users.
+The `ROLE_CLIENT` and `ROLE_SUPPORT_STAFF` values are included in the `Role` enum. A startup compatibility check refreshes PostgreSQL role check constraints for `app_users.role` and `ticket_messages.sender_role` so older databases created before newer roles can accept those users and store support staff ticket messages.
 
 ### Pagination and Filtering
 

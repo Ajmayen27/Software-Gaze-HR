@@ -29,9 +29,8 @@ public class SupportTicket extends BaseEntity {
     private TicketCategory category;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    @Builder.Default
-    private TicketPriority priority = TicketPriority.MEDIUM;
+    @Column
+    private TicketPriority priority;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

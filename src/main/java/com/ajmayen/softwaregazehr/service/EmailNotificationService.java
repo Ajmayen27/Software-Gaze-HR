@@ -30,7 +30,6 @@ public class EmailNotificationService {
                     "Ticket #: " + ticket.getTicketNumber() + "\n" +
                     "Title: " + ticket.getTitle() + "\n" +
                     "Category: " + ticket.getCategory() + "\n" +
-                    "Priority: " + ticket.getPriority() + "\n" +
                     "Client: " + ticket.getClient().getName() + " (" + ticket.getClient().getContactEmail() + ")\n\n" +
                     "Please log in to the admin panel to review and assign this ticket."
             );

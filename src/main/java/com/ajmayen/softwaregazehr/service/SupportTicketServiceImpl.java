@@ -50,7 +50,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .category(request.getCategory())
-                .priority(request.getPriority() != null ? request.getPriority() : TicketPriority.MEDIUM)
                 .status(TicketStatus.OPEN)
                 .client(client)
                 .build();
