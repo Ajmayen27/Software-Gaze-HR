@@ -1,6 +1,7 @@
 package com.ajmayen.softwaregazehr.repository;
 
 import com.ajmayen.softwaregazehr.model.Expense;
+import com.ajmayen.softwaregazehr.model.ExpenseTag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,7 +25,7 @@ public interface ExpenseRepository extends JpaRepository<Expense,Long> {
             """)
     Page<Expense> searchExpenses(@Param("startDate") LocalDate startDate,
                                  @Param("endDate") LocalDate endDate,
-                                 @Param("tag") String tag,
+                                 @Param("tag") ExpenseTag tag,
                                  @Param("billType") String billType,
                                  Pageable pageable);
 
@@ -38,7 +39,7 @@ public interface ExpenseRepository extends JpaRepository<Expense,Long> {
             """)
     List<Expense> findExpensesForReport(@Param("startDate") LocalDate startDate,
                                         @Param("endDate") LocalDate endDate,
-                                        @Param("tag") String tag,
+                                        @Param("tag") ExpenseTag tag,
                                         @Param("billType") String billType);
 
 }

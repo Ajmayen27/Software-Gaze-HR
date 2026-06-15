@@ -1,5 +1,6 @@
 package com.ajmayen.softwaregazehr.dto;
 
+import com.ajmayen.softwaregazehr.model.ExpenseTag;
 import lombok.Builder;
 import lombok.Data;
 
@@ -14,7 +15,7 @@ public class ExpenseResponse {
     private String billType;
     private BigDecimal amount;
     private String comment;
-    private String tag;
+    private ExpenseTag tag;
     private LocalDate date;
     private boolean hasSlip;
     private String imageType;
