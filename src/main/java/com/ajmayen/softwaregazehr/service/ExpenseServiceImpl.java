@@ -13,15 +13,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.criteria.Predicate;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -87,11 +91,11 @@ public class ExpenseServiceImpl implements ExpenseService{
                                              String billType,
                                              Pageable pageable) {
         validateDateRange(startDate, endDate);
-        return expenseRepository.searchExpenses(
-                startDate,
-                endDate,
-                parseTagFilter(tag),
-                nullIfBlank(billType),
+        ExpenseTag tagFilter = parseTagFilter(tag);
+        String billTypeFilter = nullIfBlank(billType);
+
+        return expenseRepository.findAll(
+                buildExpenseSpecification(startDate, endDate, tagFilter, billTypeFilter),
                 pageable
         ).map(this::toResponse);
     }
@@ -133,12 +137,7 @@ public class ExpenseServiceImpl implements ExpenseService{
                                              String tag,
                                              String billType) {
         validateDateRange(startDate, endDate);
-        List<Expense> expenses = expenseRepository.findExpensesForReport(
-                startDate,
-                endDate,
-                parseTagFilter(tag),
-                nullIfBlank(billType)
-        );
+        List<Expense> expenses = findExpensesForReport(startDate, endDate, tag, billType);
 
         BigDecimal totalAmount = expenses.stream()
                 .map(Expense::getAmount)
@@ -240,13 +239,46 @@ public class ExpenseServiceImpl implements ExpenseService{
                                                     String billType,
                                                     String title) {
         validateDateRange(startDate, endDate);
-        List<Expense> expenses = expenseRepository.findExpensesForReport(
-                startDate,
-                endDate,
-                parseTagFilter(tag),
-                nullIfBlank(billType)
-        );
+        List<Expense> expenses = findExpensesForReport(startDate, endDate, tag, billType);
         return expenseReportService.exportAsPdf(expenses, title, startDate, endDate);
+    }
+
+    private List<Expense> findExpensesForReport(LocalDate startDate,
+                                                LocalDate endDate,
+                                                String tag,
+                                                String billType) {
+        ExpenseTag tagFilter = parseTagFilter(tag);
+        String billTypeFilter = nullIfBlank(billType);
+        Sort sort = Sort.by(Sort.Order.asc("date"), Sort.Order.asc("id"));
+        return expenseRepository.findAll(
+                buildExpenseSpecification(startDate, endDate, tagFilter, billTypeFilter),
+                sort
+        );
+    }
+
+    private Specification<Expense> buildExpenseSpecification(LocalDate startDate,
+                                                             LocalDate endDate,
+                                                             ExpenseTag tag,
+                                                             String billType) {
+        return (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (startDate != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("date"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("date"), endDate));
+            }
+            if (tag != null) {
+                predicates.add(criteriaBuilder.equal(root.get("tag"), tag));
+            }
+            if (billType != null) {
+                predicates.add(criteriaBuilder.equal(
+                        criteriaBuilder.lower(root.get("billType")),
+                        billType.toLowerCase()
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
     private Expense findExpense(Long id) {
