@@ -3,11 +3,13 @@ package com.ajmayen.softwaregazehr.controller;
 import com.ajmayen.softwaregazehr.dto.*;
 import com.ajmayen.softwaregazehr.customException.BadRequestException;
 import com.ajmayen.softwaregazehr.model.Expense;
+import com.ajmayen.softwaregazehr.model.ExpenseTag;
 import com.ajmayen.softwaregazehr.service.ExpenseService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,6 +27,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -45,20 +48,18 @@ public class ExpenseController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Create expense with optional transaction slip")
     public ResponseEntity<ApiResponse<ExpenseResponse>> createExpense(
-            @RequestPart("request") String requestJson,
+            @RequestParam(required = false) String billType,
+            @RequestParam(required = false) BigDecimal amount,
+            @RequestParam(required = false) String comment,
+            @RequestParam(required = false) ExpenseTag tag,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(hidden = true) @RequestPart(value = "request", required = false) String requestJson,
+            @Parameter(hidden = true) @RequestPart(value = "expense", required = false) String expenseJson,
             @RequestPart(value = "file", required = false) MultipartFile file) {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-
-        ExpenseRequest request;
-        try {
-            request = mapper.readValue(requestJson, ExpenseRequest.class);
-        } catch (JsonProcessingException ex) {
-            throw new BadRequestException("Invalid expense request JSON");
-        }
-
-        ExpenseResponse created =
-                expenseService.createExpense(request, file);
+        ExpenseRequest request = buildMultipartExpenseRequest(
+                billType, amount, comment, tag, date, requestJson, expenseJson
+        );
+        ExpenseResponse created = expenseService.createExpense(request, file);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Expense created successfully", created));
@@ -77,8 +78,17 @@ public class ExpenseController {
     @Operation(summary = "Update expense with optional transaction slip replacement")
     public ResponseEntity<ApiResponse<ExpenseResponse>> updateExpense(
             @PathVariable Long id,
-            @Valid @RequestPart("expense") ExpenseRequest request,
+            @RequestParam(required = false) String billType,
+            @RequestParam(required = false) BigDecimal amount,
+            @RequestParam(required = false) String comment,
+            @RequestParam(required = false) ExpenseTag tag,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(hidden = true) @RequestPart(value = "request", required = false) String requestJson,
+            @Parameter(hidden = true) @RequestPart(value = "expense", required = false) String expenseJson,
             @RequestPart(value = "file", required = false) MultipartFile file) {
+        ExpenseRequest request = buildMultipartExpenseRequest(
+                billType, amount, comment, tag, date, requestJson, expenseJson
+        );
         ExpenseResponse updated = expenseService.updateExpense(id, request, file);
         return ResponseEntity.ok(ApiResponse.success("Expense updated successfully", updated));
     }
@@ -232,5 +242,42 @@ public class ExpenseController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.fileName() + "\"")
                 .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.content().length))
                 .body(file.content());
+    }
+
+    private ExpenseRequest buildMultipartExpenseRequest(String billType,
+                                                        BigDecimal amount,
+                                                        String comment,
+                                                        ExpenseTag tag,
+                                                        LocalDate date,
+                                                        String requestJson,
+                                                        String expenseJson) {
+        String json = firstNonBlank(requestJson, expenseJson);
+        if (json != null) {
+            ObjectMapper mapper = new ObjectMapper();
+            mapper.registerModule(new JavaTimeModule());
+            try {
+                return mapper.readValue(json, ExpenseRequest.class);
+            } catch (JsonProcessingException ex) {
+                throw new BadRequestException("Invalid expense request JSON");
+            }
+        }
+
+        ExpenseRequest request = new ExpenseRequest();
+        request.setBillType(billType);
+        request.setAmount(amount);
+        request.setComment(comment);
+        request.setTag(tag);
+        request.setDate(date);
+        return request;
+    }
+
+    private String firstNonBlank(String first, String second) {
+        if (first != null && !first.isBlank()) {
+            return first;
+        }
+        if (second != null && !second.isBlank()) {
+            return second;
+        }
+        return null;
     }
 }
