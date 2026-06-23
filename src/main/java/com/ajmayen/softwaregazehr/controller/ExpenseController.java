@@ -1,8 +1,12 @@
 package com.ajmayen.softwaregazehr.controller;
 
 import com.ajmayen.softwaregazehr.dto.*;
+import com.ajmayen.softwaregazehr.customException.BadRequestException;
 import com.ajmayen.softwaregazehr.model.Expense;
 import com.ajmayen.softwaregazehr.service.ExpenseService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,9 +45,21 @@ public class ExpenseController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Create expense with optional transaction slip")
     public ResponseEntity<ApiResponse<ExpenseResponse>> createExpense(
-            @Valid @RequestPart("expense") ExpenseRequest request,
+            @RequestPart("request") String requestJson,
             @RequestPart(value = "file", required = false) MultipartFile file) {
-        ExpenseResponse created = expenseService.createExpense(request, file);
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+
+        ExpenseRequest request;
+        try {
+            request = mapper.readValue(requestJson, ExpenseRequest.class);
+        } catch (JsonProcessingException ex) {
+            throw new BadRequestException("Invalid expense request JSON");
+        }
+
+        ExpenseResponse created =
+                expenseService.createExpense(request, file);
+
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Expense created successfully", created));
     }

@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,6 +28,7 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@PreAuthorize("hasRole('ADMIN')")
 public class ExpenseServiceImpl implements ExpenseService{
     private static final Set<String> ALLOWED_SLIP_TYPES = Set.of(
             "image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"
@@ -39,11 +41,12 @@ public class ExpenseServiceImpl implements ExpenseService{
     @Override
     @Transactional
     public ExpenseResponse createExpense(ExpenseRequest request, MultipartFile file) {
+        validateExpenseRequest(request);
         Expense expense = Expense.builder()
                 .billType(cleanRequiredText(request.getBillType(), "Bill type"))
                 .amount(request.getAmount())
                 .comment(cleanOptionalText(request.getComment()))
-                .tag(ExpenseTag.valueOf(cleanOptionalText(String.valueOf(request.getTag()))))
+                .tag(request.getTag())
                 .date(request.getDate())
                 .build();
 
@@ -56,11 +59,12 @@ public class ExpenseServiceImpl implements ExpenseService{
     @Override
     @Transactional
     public ExpenseResponse updateExpense(Long id, ExpenseRequest request, MultipartFile file) {
+        validateExpenseRequest(request);
         Expense expense = findExpense(id);
         expense.setBillType(cleanRequiredText(request.getBillType(), "Bill type"));
         expense.setAmount(request.getAmount());
         expense.setComment(cleanOptionalText(request.getComment()));
-        expense.setTag(ExpenseTag.valueOf(cleanOptionalText(String.valueOf(request.getTag()))));
+        expense.setTag(request.getTag());
         expense.setDate(request.getDate());
 
         attachSlipIfPresent(expense, file);
@@ -86,7 +90,7 @@ public class ExpenseServiceImpl implements ExpenseService{
         return expenseRepository.searchExpenses(
                 startDate,
                 endDate,
-                ExpenseTag.valueOf(nullIfBlank(tag)),
+                parseTagFilter(tag),
                 nullIfBlank(billType),
                 pageable
         ).map(this::toResponse);
@@ -132,7 +136,7 @@ public class ExpenseServiceImpl implements ExpenseService{
         List<Expense> expenses = expenseRepository.findExpensesForReport(
                 startDate,
                 endDate,
-                ExpenseTag.valueOf(nullIfBlank(tag)),
+                parseTagFilter(tag),
                 nullIfBlank(billType)
         );
 
@@ -239,7 +243,7 @@ public class ExpenseServiceImpl implements ExpenseService{
         List<Expense> expenses = expenseRepository.findExpensesForReport(
                 startDate,
                 endDate,
-                ExpenseTag.valueOf(nullIfBlank(tag)),
+                parseTagFilter(tag),
                 nullIfBlank(billType)
         );
         return expenseReportService.exportAsPdf(expenses, title, startDate, endDate);
@@ -307,6 +311,32 @@ public class ExpenseServiceImpl implements ExpenseService{
 
     private String nullIfBlank(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private ExpenseTag parseTagFilter(String value) {
+        String cleaned = nullIfBlank(value);
+        if (cleaned == null) {
+            return null;
+        }
+        for (ExpenseTag tag : ExpenseTag.values()) {
+            if (tag.name().equalsIgnoreCase(cleaned)) {
+                return tag;
+            }
+        }
+        throw new BadRequestException("Invalid expense tag: " + value);
+    }
+
+    private void validateExpenseRequest(ExpenseRequest request) {
+        if (request == null) {
+            throw new BadRequestException("Expense request is required");
+        }
+        cleanRequiredText(request.getBillType(), "Bill type");
+        if (request.getAmount() == null || request.getAmount().signum() <= 0) {
+            throw new BadRequestException("Amount must be greater than zero");
+        }
+        if (request.getDate() == null) {
+            throw new BadRequestException("Expense date is required");
+        }
     }
 
     private void validateDateRange(LocalDate startDate, LocalDate endDate) {

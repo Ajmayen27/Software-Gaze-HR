@@ -65,7 +65,7 @@ public class SecurityConfig {
                         .requestMatchers("/my-profile/**").hasAnyRole("EMPLOYEE","ADMIN", "MANAGER","CLIENT")
                         .requestMatchers("/client-profile/**").hasRole("CLIENT")
                         .requestMatchers("/employees/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/expenses","/expenses/**").hasAnyRole("ADMIN")
+                        .requestMatchers("/expenses","/expenses/**").hasRole("ADMIN")
                         .requestMatchers("/departments/**", "/designations/**",
                                 "/shifts/**", "/locations/**",
                                 "/salary-groups/**").hasRole("ADMIN")

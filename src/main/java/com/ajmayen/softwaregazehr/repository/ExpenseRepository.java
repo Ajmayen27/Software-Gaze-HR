@@ -20,7 +20,7 @@ public interface ExpenseRepository extends JpaRepository<Expense,Long> {
             SELECT e FROM Expense e
             WHERE (:startDate IS NULL OR e.date >= :startDate)
               AND (:endDate IS NULL OR e.date <= :endDate)
-              AND (:tag IS NULL OR LOWER(e.tag) = LOWER(:tag))
+              AND (:tag IS NULL OR e.tag = :tag)
               AND (:billType IS NULL OR LOWER(e.billType) = LOWER(:billType))
             """)
     Page<Expense> searchExpenses(@Param("startDate") LocalDate startDate,
@@ -33,7 +33,7 @@ public interface ExpenseRepository extends JpaRepository<Expense,Long> {
             SELECT e FROM Expense e
             WHERE (:startDate IS NULL OR e.date >= :startDate)
               AND (:endDate IS NULL OR e.date <= :endDate)
-              AND (:tag IS NULL OR LOWER(e.tag) = LOWER(:tag))
+              AND (:tag IS NULL OR e.tag = :tag)
               AND (:billType IS NULL OR LOWER(e.billType) = LOWER(:billType))
             ORDER BY e.date ASC, e.id ASC
             """)
