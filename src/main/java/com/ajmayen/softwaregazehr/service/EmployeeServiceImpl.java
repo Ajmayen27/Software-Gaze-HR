@@ -358,6 +358,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         return String.format("emp-%04d", next);
     }
 
+
     // ── Private Helpers ───────────────────────────────────────────────────────
 
     private Employee findEmployee(Long id) {
